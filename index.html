@@ -1,0 +1,467 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PawLens | AI Animal Classifier</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Trebuchet MS', sans-serif;
+}
+
+body {
+    background: #f3f5f0;
+    color: #293d30;
+    min-height: 100vh;
+}
+
+header {
+    padding: 22px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #dfe6dc;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    color: #365b48;
+}
+
+.logo span {
+    color: #91a88e;
+}
+
+.tag {
+    font-size: 12px;
+    color: #56715d;
+    background: #e2ebdf;
+    padding: 8px 14px;
+    border-radius: 20px;
+}
+
+.container {
+    max-width: 850px;
+    margin: 55px auto;
+    padding: 20px;
+}
+
+.intro {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.intro h1 {
+    font-size: 36px;
+    margin-bottom: 12px;
+    color: #294a37;
+}
+
+.intro p {
+    color: #78857a;
+    font-size: 15px;
+}
+
+.main-card {
+    background: white;
+    border: 1px solid #e4e9e1;
+    border-radius: 18px;
+    padding: 30px;
+    box-shadow: 0 8px 25px rgba(43, 72, 51, 0.06);
+}
+
+.upload-area {
+    background: #f5f8f3;
+    border: 2px dashed #b9cbb7;
+    border-radius: 14px;
+    padding: 35px 15px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.upload-area:hover {
+    background: #edf3eb;
+}
+
+.upload-icon {
+    font-size: 38px;
+    margin-bottom: 12px;
+}
+
+.upload-area h3 {
+    margin-bottom: 8px;
+    color: #365b48;
+}
+
+.upload-area p {
+    font-size: 13px;
+    color: #879187;
+}
+
+#fileInput {
+    display: none;
+}
+
+.preview {
+    display: none;
+    margin-top: 22px;
+    text-align: center;
+}
+
+#previewImage {
+    max-width: 100%;
+    max-height: 280px;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+#fileName {
+    color: #718276;
+    font-size: 13px;
+    margin-top: 10px;
+    word-break: break-all;
+}
+
+.classify-btn {
+    width: 100%;
+    margin-top: 22px;
+    padding: 15px;
+    background: #365b48;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.classify-btn:hover:not(:disabled) {
+    background: #294a37;
+}
+
+.classify-btn:disabled {
+    background: #aebcaf;
+    cursor: not-allowed;
+}
+
+.status {
+    text-align: center;
+    font-size: 13px;
+    color: #7c897e;
+    margin-top: 15px;
+}
+
+.result {
+    display: none;
+    margin-top: 25px;
+    background: #f3f7f1;
+    border-radius: 13px;
+    padding: 22px;
+}
+
+.result h3 {
+    color: #365b48;
+    margin-bottom: 15px;
+}
+
+.result-name {
+    font-size: 27px;
+    font-weight: bold;
+    text-align: center;
+    color: #294a37;
+    margin: 12px 0;
+}
+
+.confidence {
+    text-align: center;
+    color: #758477;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+.prediction-row {
+    margin-top: 13px;
+}
+
+.prediction-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.bar {
+    background: #dfe8dd;
+    height: 9px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.fill {
+    background: #72967a;
+    height: 100%;
+    width: 0%;
+    border-radius: 10px;
+    transition: width 0.4s;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #899489;
+    font-size: 12px;
+}
+
+@media(max-width:600px) {
+    .container {
+        margin: 30px auto;
+    }
+
+    .intro h1 {
+        font-size: 29px;
+    }
+
+    .main-card {
+        padding: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Paw<span>Lens.</span></div>
+    <div class="tag">AI IMAGE CLASSIFIER</div>
+</header>
+
+<div class="container">
+
+    <div class="intro">
+        <h1>Who's in the picture?</h1>
+        <p>Upload an image and let AI identify what's in it.</p>
+    </div>
+
+    <div class="main-card">
+
+        <label class="upload-area" for="fileInput">
+            <div class="upload-icon">📷</div>
+            <h3>Choose an image</h3>
+            <p>Click here to upload a JPG or PNG image</p>
+        </label>
+
+        <input type="file" id="fileInput"
+        accept="image/png,image/jpeg,image/webp">
+
+        <div class="preview" id="preview">
+            <img id="previewImage" alt="Selected image">
+            <p id="fileName"></p>
+        </div>
+
+        <button class="classify-btn" id="classifyBtn" disabled>
+            Classify Image
+        </button>
+
+        <p class="status" id="status">
+            Loading AI model...
+        </p>
+
+        <div class="result" id="result">
+
+            <h3>Classification Result</h3>
+
+            <div class="result-name" id="resultName">🐾</div>
+
+            <p class="confidence" id="confidence"></p>
+
+            <div id="predictions"></div>
+
+        </div>
+
+    </div>
+</div>
+
+<footer>
+    PawLens | Powered by Teachable Machine
+</footer>
+
+<script>
+
+const MODEL_URL = "./my_model/";
+
+let model = null;
+let selectedFile = null;
+
+const fileInput = document.getElementById("fileInput");
+const preview = document.getElementById("preview");
+const previewImage = document.getElementById("previewImage");
+const classifyBtn = document.getElementById("classifyBtn");
+const statusText = document.getElementById("status");
+const result = document.getElementById("result");
+
+async function loadModel() {
+    try {
+        model = await tmImage.load(
+            MODEL_URL + "model.json",
+            MODEL_URL + "metadata.json"
+        );
+
+        statusText.innerText = "Model ready! Upload an image to begin.";
+
+        classifyBtn.disabled = !selectedFile;
+
+    } catch (error) {
+        console.error("Model loading error:", error);
+
+        statusText.innerText =
+            "Couldn't load the model. Please check the model files.";
+
+        classifyBtn.disabled = true;
+    }
+}
+
+fileInput.addEventListener("change", function(event) {
+
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+        statusText.innerText = "Please select a valid image.";
+        return;
+    }
+
+    selectedFile = file;
+
+    const imageURL = URL.createObjectURL(file);
+
+    previewImage.onload = () => {
+        URL.revokeObjectURL(imageURL);
+    };
+
+    previewImage.src = imageURL;
+
+    preview.style.display = "block";
+
+    document.getElementById("fileName").innerText = file.name;
+
+    result.style.display = "none";
+
+    statusText.innerText = model
+        ? "Image selected. Ready to classify!"
+        : "Image selected. Waiting for model...";
+
+    classifyBtn.disabled = !model;
+});
+
+classifyBtn.addEventListener("click", async function() {
+
+    if (!model || !selectedFile) return;
+
+    classifyBtn.disabled = true;
+    classifyBtn.innerText = "Classifying...";
+    statusText.innerText = "Analysing your image...";
+
+    try {
+
+        const predictions = await model.predict(previewImage);
+
+        predictions.sort((a, b) => b.probability - a.probability);
+
+        const best = predictions[0];
+
+        const label = best.className.toLowerCase();
+
+        let displayName = "Other";
+        let emoji = "🐾";
+
+        if (label.includes("dog")) {
+            displayName = "Dog";
+            emoji = "🐶";
+        }
+        else if (label.includes("cat")) {
+            displayName = "Cat";
+            emoji = "🐱";
+        }
+        else if (label.includes("other")) {
+            displayName = "Other";
+            emoji = "🐾";
+        }
+        else {
+            displayName = best.className;
+        }
+
+        document.getElementById("resultName").innerText =
+            emoji + " " + displayName;
+
+        document.getElementById("confidence").innerText =
+            "Confidence: " +
+            (best.probability * 100).toFixed(2) + "%";
+
+        const predictionsDiv =
+            document.getElementById("predictions");
+
+        predictionsDiv.innerHTML = "";
+
+        predictions.forEach(prediction => {
+
+            const percentage =
+                (prediction.probability * 100).toFixed(1);
+
+            const row = document.createElement("div");
+            row.className = "prediction-row";
+
+            const labelRow = document.createElement("div");
+            labelRow.className = "prediction-label";
+
+            const name = document.createElement("span");
+            name.textContent = prediction.className;
+
+            const value = document.createElement("span");
+            value.textContent = percentage + "%";
+
+            labelRow.append(name, value);
+
+            const bar = document.createElement("div");
+            bar.className = "bar";
+
+            const fill = document.createElement("div");
+            fill.className = "fill";
+            fill.style.width = percentage + "%";
+
+            bar.appendChild(fill);
+            row.append(labelRow, bar);
+            predictionsDiv.appendChild(row);
+
+        });
+
+        result.style.display = "block";
+        statusText.innerText = "Classification complete!";
+
+    } catch (error) {
+
+        console.error(error);
+        statusText.innerText =
+            "Something went wrong. Please try another image.";
+
+    }
+
+    classifyBtn.disabled = false;
+    classifyBtn.innerText = "Classify Image";
+
+});
+
+loadModel();
+
+</script>
+
+</body>
+</html>
