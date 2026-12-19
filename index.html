@@ -295,7 +295,10 @@ footer {
 
 <script>
 
-const MODEL_URL = https://huggingface.co/Crazy-CODER02519/pawprint-dog-cat-classifier;
+
+const MODEL_URL =
+"https://huggingface.co/Crazy-CODER02519/pawprint-dog-cat-classifier/resolve/main/";
+
 
 let model = null;
 let selectedFile = null;
@@ -316,7 +319,7 @@ async function loadModel() {
 
         statusText.innerText = "Model ready! Upload an image to begin.";
 
-        classifyBtn.disabled = !selectedFile;
+        classifyBtn.disabled = !model;
 
     } catch (error) {
         console.error("Model loading error:", error);
