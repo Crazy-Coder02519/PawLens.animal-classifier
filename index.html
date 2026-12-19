@@ -295,7 +295,7 @@ footer {
 
 <script>
 
-const MODEL_URL = "./my_model/";
+const MODEL_URL = https://huggingface.co/Crazy-CODER02519/pawprint-dog-cat-classifier;
 
 let model = null;
 let selectedFile = null;
@@ -359,7 +359,7 @@ fileInput.addEventListener("change", function(event) {
         ? "Image selected. Ready to classify!"
         : "Image selected. Waiting for model...";
 
-    classifyBtn.disabled = !model;
+    classifyBtn.disabled = false;
 });
 
 classifyBtn.addEventListener("click", async function() {
