@@ -371,100 +371,52 @@ fileInput.addEventListener("change", function(event) {
     classifyBtn.disabled = false;
 });
 
-classifyBtn.addEventListener("click", async function() {
 
-    if (!model || !selectedFile) return;
+$("classify-btn").addEventListener("click", async () => {
+  const button = $("classify-btn");
 
-    classifyBtn.disabled = true;
-    classifyBtn.innerText = "Classifying...";
-    statusText.innerText = "Analysing your image...";
+  if (!model) {
+    status.textContent = "Model is not loaded yet.";
+    return;
+  }
 
-    try {
+  if (!selectedImage) {
+    status.textContent = "Please upload an image first.";
+    return;
+  }
 
-        const predictions = await model.predict(previewImage);
+  button.disabled = true;
+  button.textContent = "Analysing...";
 
-        predictions.sort((a, b) => b.probability - a.probability);
+  try {
+    status.textContent = "Analysing image...";
 
-        const best = predictions[0];
-
-        const label = best.className.toLowerCase();
-
-        let displayName = "Other";
-        let emoji = "🐾";
-
-        if (label.includes("dog")) {
-            displayName = "Dog";
-            emoji = "🐶";
-        }
-        else if (label.includes("cat")) {
-            displayName = "Cat";
-            emoji = "🐱";
-        }
-        else if (label.includes("other")) {
-            displayName = "Other";
-            emoji = "🐾";
-        }
-        else {
-            displayName = best.className;
-        }
-
-        document.getElementById("resultName").innerText =
-            emoji + " " + displayName;
-
-        document.getElementById("confidence").innerText =
-            "Confidence: " +
-            (best.probability * 100).toFixed(2) + "%";
-
-        const predictionsDiv =
-            document.getElementById("predictions");
-
-        predictionsDiv.innerHTML = "";
-
-        predictions.forEach(prediction => {
-
-            const percentage =
-                (prediction.probability * 100).toFixed(1);
-
-            const row = document.createElement("div");
-            row.className = "prediction-row";
-
-            const labelRow = document.createElement("div");
-            labelRow.className = "prediction-label";
-
-            const name = document.createElement("span");
-            name.textContent = prediction.className;
-
-            const value = document.createElement("span");
-            value.textContent = percentage + "%";
-
-            labelRow.append(name, value);
-
-            const bar = document.createElement("div");
-            bar.className = "bar";
-
-            const fill = document.createElement("div");
-            fill.className = "fill";
-            fill.style.width = percentage + "%";
-
-            bar.appendChild(fill);
-            row.append(labelRow, bar);
-            predictionsDiv.appendChild(row);
-
-        });
-
-        result.style.display = "block";
-        statusText.innerText = "Classification complete!";
-
-    } catch (error) {
-
-        console.error(error);
-        statusText.innerText =
-            "Something went wrong. Please try another image.";
-
+    // Wait until the uploaded image is fully loaded
+    if (selectedImage instanceof HTMLImageElement) {
+      await selectedImage.decode();
     }
 
-    classifyBtn.disabled = false;
-    classifyBtn.innerText = "Classify Image";
+    // Get predictions from the AI model
+    const predictions = await model.predict(selectedImage);
+
+    console.log("Model predictions:", predictions);
+
+    if (!predictions || predictions.length === 0) {
+      throw new Error("The model returned no predictions.");
+    }
+
+    showPredictions(predictions);
+
+    status.textContent = "Done! Image classified successfully.";
+
+  } catch (error) {
+    console.error("Classification error:", error);
+    status.textContent = "Classification failed: " + error.message;
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "✦ Classify image";
+  }
 
 });
 
