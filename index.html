@@ -302,9 +302,9 @@ footer {
 <script>
 
 
+
 const MODEL_URL =
 "https://huggingface.co/Crazy-CODER02519/pawprint-dog-cat-classifier/resolve/main/";
-
 
 let model = null;
 let selectedFile = null;
@@ -315,17 +315,24 @@ const previewImage = document.getElementById("previewImage");
 const classifyBtn = document.getElementById("classifyBtn");
 const statusText = document.getElementById("status");
 const result = document.getElementById("result");
+const resultName = document.getElementById("resultName");
+const confidence = document.getElementById("confidence");
+const predictionsContainer = document.getElementById("predictions");
 
+// LOAD AI MODEL
 async function loadModel() {
     try {
+        statusText.innerText = "Loading AI model...";
+
         model = await tmImage.load(
             MODEL_URL + "model.json",
             MODEL_URL + "metadata.json"
         );
 
-        statusText.innerText = "Model ready! Upload an image to begin.";
+        statusText.innerText =
+            "Model ready! Upload an image to begin.";
 
-        classifyBtn.disabled = !model;
+        classifyBtn.disabled = !selectedFile;
 
     } catch (error) {
         console.error("Model loading error:", error);
@@ -337,6 +344,7 @@ async function loadModel() {
     }
 }
 
+// IMAGE UPLOAD
 fileInput.addEventListener("change", function(event) {
 
     const file = event.target.files[0];
@@ -364,63 +372,124 @@ fileInput.addEventListener("change", function(event) {
 
     result.style.display = "none";
 
+    classifyBtn.disabled = !model;
+
     statusText.innerText = model
         ? "Image selected. Ready to classify!"
         : "Image selected. Waiting for model...";
-
-    classifyBtn.disabled = false;
 });
 
+// DISPLAY PREDICTIONS
+function showPredictions(predictions) {
 
-$("classify-btn").addEventListener("click", async () => {
-  const button = $("classify-btn");
+    const sorted = [...predictions].sort(
+        (a, b) => b.probability - a.probability
+    );
 
-  if (!model) {
-    status.textContent = "Model is not loaded yet.";
-    return;
-  }
+    const best = sorted[0];
 
-  if (!selectedImage) {
-    status.textContent = "Please upload an image first.";
-    return;
-  }
+    const label = best.className.trim();
 
-  button.disabled = true;
-  button.textContent = "Analysing...";
+    let emoji = "🐾";
 
-  try {
-    status.textContent = "Analysing image...";
-
-    // Wait until the uploaded image is fully loaded
-    if (selectedImage instanceof HTMLImageElement) {
-      await selectedImage.decode();
+    if (label.toLowerCase() === "dog") {
+        emoji = "🐶";
+    } else if (label.toLowerCase() === "cat") {
+        emoji = "🐱";
+    } else if (label.toLowerCase() === "other") {
+        emoji = "🌿";
     }
 
-    // Get predictions from the AI model
-    const predictions = await model.predict(selectedImage);
+    resultName.innerText = emoji + " " + label;
 
-    console.log("Model predictions:", predictions);
+    confidence.innerText =
+        "Confidence: " + (best.probability * 100).toFixed(2) + "%";
 
-    if (!predictions || predictions.length === 0) {
-      throw new Error("The model returned no predictions.");
+    predictionsContainer.innerHTML = "";
+
+    sorted.forEach(prediction => {
+
+        const percentage =
+            (prediction.probability * 100).toFixed(1);
+
+        const row = document.createElement("div");
+        row.className = "prediction-row";
+
+        row.innerHTML = `
+            <div class="prediction-label">
+                <span>${prediction.className}</span>
+                <span>${percentage}%</span>
+            </div>
+
+            <div class="bar">
+                <div class="fill"
+                    style="width: ${percentage}%">
+                </div>
+            </div>
+        `;
+
+        predictionsContainer.appendChild(row);
+    });
+
+    result.style.display = "block";
+}
+
+// CLASSIFY IMAGE
+classifyBtn.addEventListener("click", async function() {
+
+    if (!model) {
+        statusText.innerText = "Model is not loaded yet.";
+        return;
     }
 
-    showPredictions(predictions);
+    if (!selectedFile || !previewImage.complete ||
+        !previewImage.naturalWidth) {
 
-    status.textContent = "Done! Image classified successfully.";
+        statusText.innerText = "Please upload an image first.";
+        return;
+    }
 
-  } catch (error) {
-    console.error("Classification error:", error);
-    status.textContent = "Classification failed: " + error.message;
+    classifyBtn.disabled = true;
+    classifyBtn.innerText = "Analysing...";
 
-  } finally {
-    button.disabled = false;
-    button.textContent = "✦ Classify image";
-  }
+    try {
+
+        statusText.innerText = "Analysing image...";
+
+        await previewImage.decode();
+
+        const predictions = await model.predict(previewImage);
+
+        console.log("Model predictions:", predictions);
+
+        if (!predictions || predictions.length === 0) {
+            throw new Error("No predictions returned.");
+        }
+
+        showPredictions(predictions);
+
+        statusText.innerText =
+            "Done! Image classified successfully.";
+
+    } catch (error) {
+
+        console.error("Classification error:", error);
+
+        statusText.innerText =
+            "Classification failed: " + error.message;
+
+    } finally {
+
+        classifyBtn.disabled = !model;
+        classifyBtn.innerText = "Classify Image";
+
+    }
 
 });
 
+// START MODEL LOADING
 loadModel();
+
 
 </script>
 
